@@ -1,0 +1,3 @@
+# v1.9.9 release verification
+
+Released 2026-12-02 at the user's explicit approval of the v1.9.9 test version. Promoted candidate 4d395bad0600ebd1737ac989d8310a45a3568c1f; only release labels, version metadata and documentation differ. Preserved preview-v1.9.9 and all prior release history. Verified source version consistency and unchanged stitching, crop, editor and privacy-export blobs. Node/browser regression suites were updated but not executed in this environment; no independent physical iPhone test or Pages deployment confirmation is claimed. Web Share success does not prove a Photos write.

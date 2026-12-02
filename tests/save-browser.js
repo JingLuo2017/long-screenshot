@@ -57,7 +57,14 @@
   window.alert=()=>alerts++;share.click();
   assert(sameFile,'ready click immediately shares current revision');
   await until(()=>get('wm-status').textContent.includes('已取消'));
-  assert(!alerts,'cancel returns without modal');
+  assert(!alerts&&!get('save-dialog').open,'cancel returns without modal');
+  const saved=outputFile;
+  Object.defineProperty(navigator,'share',{configurable:true,value:()=>Promise.resolve()});
+  share.click();await until(()=>get('save-dialog').open);
+  assert(get('save-dismiss').textContent==='知道了','success reminder uses single acknowledgement');
+  get('save-dismiss').click();assert(!get('save-dialog').open&&outputFile===saved&&watermarkEditor.canSave(),'closing reminder preserves latest edit');
+  share.click();await until(()=>get('save-dialog').open);get('save-dismiss').click();
+  assert(!alerts&&!get('save-dialog').open,'repeat save does not use alert');
   out.textContent='PASS '+assertions.length+'\n'+assertions.join('\n');
  }catch(error){out.textContent='FAIL '+error.message+'\n'+assertions.join('\n');}
  finally{HTMLCanvasElement.prototype.getContext=nativeContext;}
