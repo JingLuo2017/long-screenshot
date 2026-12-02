@@ -13,15 +13,15 @@ function cancellable(signal,start){
  });
 }
 const mediaEvents=['loadedmetadata','loadeddata','canplay','progress','durationchange','playing'];
-function mediaReady(video,signal,{stage,minState,timeout,kick}){
+function mediaReady(video,signal,{stage,minState,timeout,kick,kickAt=[1500],resumeKick=false}){
  return cancellable(signal,(resolve,reject)=>{
-  let remaining=timeout,last=performance.now(),foreground=!document.hidden,timer=null,kicked=false;
+  let remaining=timeout,last=performance.now(),foreground=!document.hidden,timer=null,kickIndex=0;
   const failed=()=>reject(Error(stage==='metadata'?'无法读取录屏':'无法解码录屏'));
   function check(){
    clearTimeout(timer);
    const now=performance.now();
    if(foreground)remaining-=now-last;
-   last=now;foreground=!document.hidden;
+   last=now;const resumed=!foreground&&!document.hidden;foreground=!document.hidden;
    if(video.error){failed();return;}
    if(video.readyState>=minState){resolve();return;}
    if(remaining<=0){
@@ -30,7 +30,9 @@ function mediaReady(video,signal,{stage,minState,timeout,kick}){
    }
    if(!foreground)return;
    timer=setTimeout(check,Math.min(180,remaining));
-   if(kick&&!kicked&&timeout-remaining>=1500){kicked=true;kick();}
+   if(kick&&(resumed&&resumeKick||kickIndex<kickAt.length&&timeout-remaining>=kickAt[kickIndex])){
+    if(kickIndex<kickAt.length)kickIndex++;kick();
+   }
   }
   for(const type of mediaEvents)video.addEventListener(type,check);
   video.addEventListener('error',failed);document.addEventListener('visibilitychange',check);check();
@@ -48,11 +50,12 @@ function firstFrame(video,signal){
  }});
 }
 const MAX_DURATION=90;
-function openMedia(source,signal){
+function openMedia(source,signal,probe=false){
  const url=URL.createObjectURL(source),video=document.createElement('video');
  video.preload='auto';video.defaultMuted=video.muted=true;video.playsInline=true;
  // Keep the decoder attached for mobile browsers that defer detached video rendering.
  video.style.cssText='position:fixed;width:2px;height:2px;left:0;bottom:0;opacity:.01;pointer-events:none';video.setAttribute('aria-hidden','true');document.body.appendChild(video);
+ if(probe){video.style.width='32px';video.style.height='32px';video.setAttribute('muted','');video.setAttribute('playsinline','');video.setAttribute('preload','auto');}
  const ready=metadata(video,signal);
  let closed=false;
  function close(){
@@ -62,6 +65,7 @@ function openMedia(source,signal){
  }
  signal.addEventListener('abort',close,{once:true});
  video.src=url;
+ if(probe)video.load();
  return {video,ready,close};
 }
 function videoInfo(video){
@@ -70,16 +74,39 @@ function videoInfo(video){
  if(duration>MAX_DURATION)throw Error('录屏超过 90 秒');
  return {duration,width,height};
 }
-async function inspect(source,signal){
- checkAbort(signal);if(!source||source.size===0)throw Error('录屏为空');const media=openMedia(source,signal);
- try{
-  await media.ready;checkAbort(signal);
-  const info=videoInfo(media.video);
-  // A valid selection only needs a decoded first frame, not an exact seek or
-  // a browser paint callback. Frame seeking remains part of generation only.
-  await firstFrame(media.video,signal);checkAbort(signal);
-  return info;
- }finally{media.close();}
+// Selection-only probe: a bounded retry never changes generation or stitching.
+function probeLog(event,attempt,video,started,error){
+ if(typeof console==='undefined')return;
+ console.debug?.('[scrollshot media]',{event,attempt,elapsedMs:Math.round(performance.now()-started),readyState:video?.readyState,networkState:video?.networkState,stage:error?.stage,code:error?.code,mediaError:video?.error?.code});
+}
+function probeFrame(video,signal,attempt){
+ let pending=false;
+ return mediaReady(video,signal,{stage:'first-frame',minState:2,timeout:attempt===1?6000:18000,kickAt:[350,1800,4000],resumeKick:true,kick(){
+  if(pending||signal.aborted||video.readyState>=2||document.hidden)return;
+  try{
+   pending=true;
+   const playing=video.play();
+   if(playing&&typeof playing.then==='function')playing.then(()=>{pending=false;video.pause();},()=>{pending=false;});
+   else{pending=false;video.pause();}
+  }catch{pending=false;}
+ }});
+}
+async function inspect(source,signal,onRecover){
+ checkAbort(signal);if(!source||source.size===0)throw Error('录屏为空');
+ for(let attempt=1;attempt<=2;attempt++){
+  checkAbort(signal);const started=performance.now(),media=openMedia(source,signal,true);
+  try{
+   await media.ready;checkAbort(signal);
+   const info=videoInfo(media.video);
+   await probeFrame(media.video,signal,attempt);checkAbort(signal);
+   probeLog('ready',attempt,media.video,started);
+   return info;
+  }catch(error){
+   probeLog('failed',attempt,media.video,started,error);
+   if(signal.aborted||error?.code!=='MEDIA_TIMEOUT'||attempt===2)throw error;
+  }finally{media.close();}
+  checkAbort(signal);onRecover?.();
+ }
 }
 function inspectError(error){
  const message=String(error?.message||'');

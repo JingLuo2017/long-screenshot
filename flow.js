@@ -43,7 +43,9 @@ function mount(options){
   const controller=new AbortController();probe=controller;
   recordingStatus.dataset.kind='checking';recordingStatus.textContent='正在检查录屏…';refresh();
   try{
-   const info=await options.inspect(selected,controller.signal);
+   const info=await options.inspect(selected,controller.signal,()=>{
+    if(probe===controller&&file.files[0]===selected)recordingStatus.textContent='正在自动恢复录屏读取…';
+   });
    if(probe!==controller||file.files[0]!==selected)return;
    validatedFile=selected;recordingStatus.dataset.kind='ready';
    const seconds=info.duration<1?info.duration.toFixed(2):info.duration.toFixed(1);
