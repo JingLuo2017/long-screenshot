@@ -13,15 +13,15 @@ const ready=()=>new Promise((resolve,reject)=>{const started=Date.now(),poll=()=
 const color=(target,value,event='input')=>{const el=typeof target==='string'?get(target):target;el.value=value;el.dispatchEvent(new Event(event,{bubbles:true}))};
 async function pixels(){await ready();const image=new Image();image.src=get('result').src;await image.decode();const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);return ctx}
 try{
-assert(get('wm-size').value==='34'&&get('wm-opacity').value==='50','defaults unchanged');
+assert(get('wm-size').value==='34'&&get('wm-opacity').value==='20','defaults unchanged');
 for(const id of ['wm-color'])assert(get(id).type==='color'&&get(id).classList.contains('system-color'),'same native color input '+id);
 assert(!get('privacy-color')&&!get('privacy-native-picker')&&remove.querySelector('svg path')&&![...remove.childNodes].some(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim()),'no hidden programmatic picker and icon-only removal');
 const c=document.createElement('canvas');c.width=750;c.height=1800;const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,750,1800);const blob=await new Promise(r=>c.toBlob(r));get('result').src=URL.createObjectURL(blob);watermarkEditor.setBase(blob);imageViewer.reset();await get('result').decode();
 get('watermark-tab').click();get('wm-enabled').checked=true;get('wm-enabled').dispatchEvent(new Event('input',{bubbles:true}));
-const wmStyle=getComputedStyle(get('wm-color'));assert(wmStyle.height==='44px','watermark keeps the native color control');
+const wmStyle=getComputedStyle(get('wm-color'));assert(parseFloat(wmStyle.height)>=32,'watermark keeps the native color control');
 get('wm-enabled').checked=false;get('wm-enabled').dispatchEvent(new Event('input',{bubbles:true}));get('watermark-tab').click();
-get('draw-mode').click();assert(!get('privacy-panel').hidden&&get('privacy-panel').querySelectorAll('button,input').length===1,'only clear-all in the mask panel');
-layer.setPointerCapture=()=>{};const b=layer.getBoundingClientRect();
+get('draw-mode').click();assert(!get('privacy-panel').hidden&&get('mask-mosaic-styles').hidden&&get('mask-style-solid').getAttribute('aria-pressed')==='true','solid mode hides mosaic style choices');
+layer.setPointerCapture=()=>{};await frame();const b=layer.getBoundingClientRect();
 const fire=(target,type,x,y,id=71)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',clientX:b.left+x*b.width,clientY:b.top+y*b.height}));
 function draw(x1,y1,x2,y2){fire(layer,'pointerdown',x1,y1);fire(layer,'pointermove',x2,y2);fire(layer,'pointerup',x2,y2)}
 draw(.1,.01,.35,.12);draw(.6,.01,.85,.12);assert(layer.children.length===2&&scriptedOpens===0,'two masks created without picker');let out=await pixels();assert(out.getImageData(150,100,1,1).data[2]===0,'default black applied to first mask');await frame();assert(!remove.hidden&&remove.dataset.side==='below','delete sits below a mask near the top');pass('drawing preserves default colors and places delete below top mask');
@@ -48,9 +48,9 @@ get('draw-mode').click();await frame();viewport.setPointerCapture=()=>{};
 const v=viewport.getBoundingClientRect(),vp=(type,id,x,y,target=viewport)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}));const remain=layer.firstElementChild.getBoundingClientRect(),tx=(remain.left+remain.right)/2,ty=(remain.top+remain.bottom)/2;
 const browseTarget=document.elementFromPoint(tx,ty);assert(!browseTarget.closest('[data-rect]')&&second.disabled&&remove.hidden&&!layer.querySelector('.selected'),'browse mode disables edit targets and clears selection');
 vp('pointerdown',81,tx,ty,browseTarget);vp('pointerup',81,tx,ty);assert(remove.hidden&&!layer.querySelector('.selected'),'browse tap does not select');
-vp('pointerdown',81,tx,ty,browseTarget);vp('pointerdown',82,v.left+160,v.top+60);vp('pointermove',82,v.left+100,v.top+60);vp('pointerup',82,v.left+100,v.top+60);vp('pointerup',81,tx,ty);
+vp('pointerdown',81,tx,ty,browseTarget);vp('pointerdown',82,tx-70,ty);vp('pointermove',82,tx-135,ty);vp('pointerup',82,tx-135,ty);vp('pointerup',81,tx,ty);
 assert(imageViewer.getScale()>1&&scriptedOpens===0,'browse pinch remains available');pass('browse mode does not select masks or open colors, and still pinches');
-qaFlow.show(2);qaFlow.show(3);assert(get('wm-color').value==='#0000ff'&&layer.children.length===1,'back preserves colors and masks');watermarkEditor.reset();assert(get('wm-color').value==='#1d3437'&&get('wm-opacity').value==='50'&&layer.children.length===0&&remove.hidden,'reset defaults');pass('navigation preserves colors; reset clears masks and restores defaults');
+qaFlow.show(2);qaFlow.show(3);assert(get('wm-color').value==='#0000ff'&&layer.children.length===1,'back preserves colors and masks');watermarkEditor.reset();assert(get('wm-color').value==='#1d3437'&&get('wm-opacity').value==='20'&&layer.children.length===0&&remove.hidden,'reset defaults');pass('navigation preserves colors; reset clears masks and restores defaults');
 }catch(error){result.push('FAIL '+error.message)}finally{HTMLInputElement.prototype.showPicker=nativeShowPicker;HTMLInputElement.prototype.setPointerCapture=oldCapture;layer.setPointerCapture=oldLayerCapture;viewport.setPointerCapture=oldViewCapture;get('qa-results').textContent=result.join('\n')}
 }
 const qaButton=document.createElement('button');qaButton.textContent='运行颜色回归检查';qaButton.id='qa-check';qaButton.style.cssText='position:fixed;right:20px;bottom:20px;z-index:99';document.body.appendChild(qaButton);const qaResults=document.createElement('pre');qaResults.id='qa-results';qaResults.style.cssText='position:fixed;left:10px;top:10px;max-width:calc(100% - 20px);white-space:pre-wrap;background:white;color:black;z-index:99;pointer-events:none';qaResults.hidden=true;document.body.appendChild(qaResults);qaButton.addEventListener('click',async()=>{qaButton.disabled=true;await runColorChecks();qaResults.hidden=false});

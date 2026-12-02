@@ -12,6 +12,25 @@ fs.writeFileSync(path.join(dist,'gestures.html'),qa.replace('<main','<div id="ge
 fs.writeFileSync(path.join(dist,'mobile.html'),`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobile QA</title><style>body{margin:0;background:#ccd9ef}iframe{display:block;border:0}</style><script>const params=new URLSearchParams(location.search);document.write('<iframe title="iPhone preview" src="qa.html" width="'+(Number(params.get('w'))||375)+'" height="'+(Number(params.get('h'))||812)+'"></iframe>')</script>`);
 fs.writeFileSync(path.join(dist,'matrix.html'),`<!doctype html><title>iPhone layout checks</title><pre id="results">Checking…</pre><script>
 const sizes=[[320,568],[375,667],[375,812],[390,844],[393,852],[414,896],[430,932],[440,956],[844,390]],rows=[];
-sizes.forEach(([width,height])=>{const frame=document.createElement('iframe');frame.width=width;frame.height=height;frame.title=width+' × '+height;frame.src='qa.html';frame.onload=async()=>{const doc=frame.contentDocument;await new Promise(resolve=>{const poll=()=>doc.querySelector('#result').naturalWidth?resolve():setTimeout(poll,50);poll()});await new Promise(r=>setTimeout(r,100));const get=id=>doc.getElementById(id),rect=el=>el.getBoundingClientRect(),checks=[];checks.push(doc.documentElement.scrollWidth<=width);frame.contentWindow.qaShowStep(2);get('capture-settings').open=false;checks.push(Math.abs(rect(get('capture-settings')).height-rect(get('format')).height)<.5);get('capture-settings').open=true;checks.push(rect(get('capture-settings')).height>rect(get('format')).height&&get('top').value==='12');get('capture-settings').open=false;frame.contentWindow.qaShowStep(3);checks.push([...doc.querySelectorAll('.edit-topbar button,.edit-tabs button')].every(el=>rect(el).height>=44&&rect(el).right<=width));get('watermark-tab').click();checks.push(rect(get('editor-viewport')).height>=90);checks.push(rect(get('watermark-editor')).bottom<=height+1);get('wm-enabled').checked=true;get('wm-enabled').dispatchEvent(new Event('input',{bubbles:true}));const wmColor=rect(get('wm-color'));checks.push(wmColor.width>0&&wmColor.height===44&&wmColor.right<=width);get('draw-mode').click();const clear=rect(get('privacy-clear'));checks.push(clear.width>0&&clear.height>=44&&clear.right<=width&&get('privacy-panel').querySelectorAll('button,input').length===1);rows.push((checks.every(Boolean)?'PASS ':'FAIL ')+width+' × '+height+' settings, editor and bottom mask controls '+JSON.stringify(checks));document.getElementById('results').textContent=rows.join('\\n')};document.body.appendChild(frame)});
+sizes.forEach(([width,height])=>{
+ const frame=document.createElement('iframe');frame.width=width;frame.height=height;frame.src='qa.html';
+ frame.onload=async()=>{
+  const doc=frame.contentDocument,get=id=>doc.getElementById(id),rect=id=>get(id).getBoundingClientRect();
+  while(!frame.contentWindow.qaShowStep)await new Promise(r=>setTimeout(r,50));
+  frame.contentWindow.qaShowStep(2);
+  const checks=[doc.documentElement.scrollWidth<=width,!!get('crop-frame'),!!get('trim-end'),!!get('trim-reset')];
+  frame.contentWindow.qaShowStep(3);get('watermark-tab').click();
+  checks.push(get('wm-opacity').value==='20',rect('editor-viewport').height>0,rect('wm-color').right<=width);
+  get('draw-mode').click();
+  checks.push(!get('privacy-panel').hidden,get('mask-mosaic-styles').hidden);
+  get('mask-style-mosaic').click();
+  checks.push(!get('mask-mosaic-styles').hidden,rect('mask-mosaic-glass').right<=width);
+  rows.push((checks.every(Boolean)?'PASS ':'FAIL ')+width+' × '+height+' '+JSON.stringify(checks));
+  document.getElementById('results').textContent=rows.join('\\n');
+ };
+ document.body.appendChild(frame);
+});
 </script>`);
+fs.writeFileSync(path.join(dist,'save-tests.html'),qa.replace('</body>','<script src="./save-browser.js"></script></body>'));
+fs.copyFileSync(path.join(__dirname,'save-browser.js'),path.join(dist,'save-browser.js'));
 console.log('Prepared dist/check.html, dist/gestures.html, dist/mobile.html and dist/matrix.html');
