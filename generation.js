@@ -200,7 +200,7 @@ function mount({cropEditor,onBusy,onResult}){
    const blob=await encode(out,signal,format==='png'?'image/png':'image/jpeg',.94);checkAbort(signal);
    const rawCanvas=out;out=null;
    onResult(blob,rawCanvas);success=true;
-   status.textContent=`生成完成：${rawCanvas.width} × ${rawCanvas.height} 像素，${(blob.size/1024/1024).toFixed(2)} MB。${factor<1?'图片较长，已自动缩小。':''}${failed?'部分画面没有足够重叠或存在动画，请检查有无遗漏。':''}`;
+   status.textContent=`生成完成：${rawCanvas.width} × ${rawCanvas.height} 像素，${(blob.size/1024/1024).toFixed(2)} MB。${factor<1?'图片较长，已自动缩小。':''}${result.tailUnconfirmed?'录屏末尾的画面有变化，未能确认全部拼入，请对照录屏最后一屏检查。':''}${failed?'部分画面没有足够重叠或存在动画，请检查有无遗漏。':''}`;
    report('正在生成图片',1,1);return true;
   }catch(error){status.textContent=signal.aborted?'已取消生成。录屏和设置已保留，可直接重新生成。':guidance(error);return false;}
   finally{

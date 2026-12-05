@@ -39,11 +39,15 @@ function sample(canvas,w,h){
  const result=createCanvas(w,h),ctx=result.getContext('2d');
  ctx.drawImage(canvas,0,0,w,h);return ctx.getImageData(0,0,w,h).data;
 }
-async function test(mode,speed){
+async function test(mode,speed,clipDuration=duration){
  const parts=[];
- const pos=t=>Math.round(t*speed);
- const output=await ScrollshotCore.build({crop:height,w:160,h:240,fw:width,fh:height,percent:45,duration,
-  read:async time=>{draw(mode,pos(time),Math.round(time*24));return {time,coarse:sample(frame,160,240),fine:g.getImageData(0,0,width,height).data};},
+ const pos=t=>Math.round((mode==='paused'?Math.min(t,1):mode==='held-tail'?Math.min(t,duration-1/60):t)*speed);
+ const output=await ScrollshotCore.build({crop:height,w:160,h:240,fw:width,fh:height,percent:45,duration:clipDuration,
+  read:async time=>{
+   draw(mode,pos(time),Math.round(time*24));
+   if(mode==='cut'&&time>1.25){g.fillStyle='#dab576';g.fillRect(0,0,width,height);}
+   return {time,coarse:sample(frame,160,240),fine:g.getImageData(0,0,width,height).data};
+  },
   encode:async(f,y,h)=>{parts.push({offset:pos(f.time),y,h});return {};},
  });
  let stitched=0;
@@ -51,7 +55,9 @@ async function test(mode,speed){
   assert(Math.abs(part.offset+part.y-stitched)<=2,mode+' missing or duplicate rows at '+stitched);
   stitched+=part.h;
  }
- assert(Math.abs(output.total-(height+pos(duration-1/60)))<=2,mode+' final height '+output.total);
+ assert.equal(output.tailUnconfirmed,mode==='cut',mode+' tail status');
+ const lastTime=mode==='cut'?1.25:clipDuration-1/60;
+ assert(Math.abs(output.total-(height+pos(lastTime)))<=2,mode+' final height '+output.total);
  return output.total;
 }
 async function main(){
@@ -64,9 +70,10 @@ async function main(){
   }
   return;
  }
- for(const [mode,speed] of [['wallpaper',252],['wallpaper',91],['plain',252]]){
+ for(const [mode,speed] of [['wallpaper',252],['wallpaper',91],['plain',252],['paused',252],['cut',252]]){
   console.log(mode,speed,await test(mode,speed));
  }
+ console.log('held tail',await test('held-tail',252,3));
  for(const mode of ['static','reverse','blink']){
   await assert.rejects(test(mode,252),/没有识别到连续滚动/,mode);
   console.log(mode,'correctly rejected');

@@ -65,7 +65,9 @@ try{
   sample.width=width;sample.height=height;
   sample.getContext('2d').drawImage(ctx.canvas,0,0);
  }
- for(const r of rects){
+ // Keep creation order within each group, with opaque masks above every mosaic.
+ const ordered=rects.filter(r=>r.mode==='mosaic').concat(rects.filter(r=>r.mode!=='mosaic'));
+ for(const r of ordered){
   if(r.w<=0||r.h<=0)continue;
   if(r.mode==='mosaic'){
    const rendered=maskTile(sample,width,height,r);

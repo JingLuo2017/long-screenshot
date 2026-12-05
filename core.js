@@ -67,6 +67,17 @@ function foregroundShift(previous,current,w,h,minimum,maximum,coarse){
  if(runner&&runner.votes>best.votes*.82)return null;
  return best.d;
 }
+// A fixed wallpaper can keep the best displacement at zero while messages move.
+// Ignore small codec differences and isolated changes such as a blinking cursor.
+function visiblyChanged(a,b){
+ const threshold=Math.ceil(a.length/4*.01);
+ let changed=0;
+ for(let i=0;i<a.length;i+=4){
+  const diff=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);
+  if(diff>72&&++changed>=threshold)return true;
+ }
+ return false;
+}
 function seam(data,w,h,base,lower){let lo=Math.max(3,lower,base-15),hi=Math.min(h-4,base+15),best=Infinity,chosen=Math.min(h-4,Math.max(3,lower,base));for(let y=lo;y<=hi;y++){let e=Math.abs(y-base)*2;for(let x=8;x<w-8;x+=2){let i=(y*w+x)*4;for(let c=0;c<3;c++)e+=Math.abs(data[i+c]-data[i-w*4+c])+Math.abs(data[i+c]-data[i+4+c])}if(e<best){best=e;chosen=y}}return chosen}
 async function build(o){let {crop,w,h,fw,fh,percent,duration,startTime=0,endTime=duration,read,encode,onProgress=()=>{}}=o;
 const clipStart=Math.max(0,Math.min(Number.isFinite(startTime)?startTime:0,duration));
@@ -82,7 +93,14 @@ try{if(!previous){parts=[{blob:await encode(frame,0,cut),h:cut,time:frame.time,y
 let max=Math.max(3,Math.floor(h*Math.min(.6,percent/100))),m=match(previous.coarse,frame.coarse,w,h,max);
 let foreground=false;
 if(m.shift<2||m.best>=20||m.ambiguous){
- const shift=foregroundShift(previous.coarse,frame.coarse,w,h,1-max,max-1,true);
+ let shift=foregroundShift(previous.coarse,frame.coarse,w,h,1-max,max-1,true);
+ // For an ambiguous final sample, check the original fine features before
+ // splitting time. The last scroll can be followed by several identical frames.
+ if(shift===null&&depth===0&&time===end&&matches>0&&m.shift<2&&visiblyChanged(previous.coarse,frame.coarse)){
+  const fineMax=Math.min(fh-2,Math.ceil(max*fh/h));
+  const fineShift=foregroundShift(previous.fine,frame.fine,fw,fh,-fineMax,fineMax,false);
+  if(fineShift>0)shift=fineShift*h/fh;
+ }
  if(shift>0){
   // After a gap, a similar older message can mimic an upward displacement.
   // Check the most recent sampled interval for motion in the opposite direction.
@@ -91,7 +109,8 @@ if(m.shift<2||m.best>=20||m.ambiguous){
   if(!(recent<0)){m={shift,best:0,ambiguous:false};foreground=true;}
  }
 }
-let risky=m.best>=20||m.ambiguous||m.shift>=max*.72;
+const changedTail=time===end&&matches>0&&m.shift<2&&visiblyChanged(previous.coarse,frame.coarse);
+let risky=changedTail||m.best>=20||m.ambiguous||m.shift>=max*.72;
 if(risky&&time-from>minimum*1.15&&depth<5){if(frame.release)frame.release();frame=null;retries++;let mid=(from+time)/2;await visit(mid,true,depth+1);await visit(time,force,depth+1);return}
 if(m.best<20&&m.shift>=(force?2:20)&&!m.ambiguous){
  const center=m.shift*fh/h,lo=Math.max(0,Math.floor(center)-5),hi=Math.min(fh-2,Math.ceil(center)+5);
@@ -109,7 +128,9 @@ if(pixels<=cut){residual=exact-pixels;await commit(frame,pixels)}else failed++;
 }else if(m.best>=20||m.ambiguous){failed++;if(matches===0&&++initialFailures>=4){parts=[{blob:await encode(frame,0,cut),h:cut,time:frame.time,y:0}];total=cut;if(retained&&retained.release)retained.release();retained=frame;previous={time:frame.time,coarse:frame.coarse,fine:frame.fine};residual=0;initialFailures=0}}
 lastObserved=frame.coarse;lastAttempt=time;
 }finally{if(frame&&frame!==retained&&frame.release)frame.release();onProgress({time,reads,matches,retries,failed})}}
-try{await visit(clipStart);for(let t=clipStart+.25;t<end;t+=.25)await visit(t);if(end>lastAttempt+.001)await visit(end,true);
-if(!matches)throw Error('没有识别到连续滚动内容，请检查画面区域设置。');parts.push({blob:await encode(retained,cut,crop-cut),h:crop-cut,time:previous.time,y:cut});total+=crop-cut;return {parts,total,matches,retries,failed,reads}}finally{if(retained&&retained.release)retained.release()}}
+try{await visit(clipStart);for(let t=clipStart+.25;t<end;t+=.25)await visit(t);if(end>lastAttempt)await visit(end,true);
+if(!matches)throw Error('没有识别到连续滚动内容，请检查画面区域设置。');
+const tailUnconfirmed=previous.time<end&&visiblyChanged(previous.coarse,lastObserved);
+parts.push({blob:await encode(retained,cut,crop-cut),h:crop-cut,time:previous.time,y:cut});total+=crop-cut;return {parts,total,matches,retries,failed,reads,tailUnconfirmed}}finally{if(retained&&retained.release)retained.release()}}
 root.ScrollshotCore={score,match,seam,build};
 })(typeof globalThis==='object'?globalThis:this);

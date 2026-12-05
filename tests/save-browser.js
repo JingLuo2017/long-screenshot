@@ -22,7 +22,7 @@
   for(const [type,effect] of [['image/png','pixel'],['image/jpeg','glass']]){
    const blob=await new Promise(r=>source.toBlob(r,type,.94));outputFile=new File([blob],'qa',{type});img.src=URL.createObjectURL(blob);
    watermarkEditor.setBase(blob);await img.decode();await settle();
-   get('draw-mode').click();get('mask-style-solid').click();draw(.1,.1,.3,.3);await settle();
+   get('draw-mode').click();get('mask-style-solid').click();draw(.1,.1,.58,.60);await settle();
    const oldFile=outputFile;
    get('mask-style-mosaic').click();await settle();get('mask-style-solid').click();await settle();
    fire('pointerdown',.8,.8);fire('pointerup',.8,.8);
@@ -36,6 +36,8 @@
     return nativeContext.apply(this,args);
    };
    draw(.5,.5,.7,.7);
+   const solid=layer.querySelector('.privacy-rect:not(.is-mosaic)'),mosaic=layer.querySelector('.is-mosaic');
+   assert(Number(getComputedStyle(solid).zIndex)>Number(getComputedStyle(mosaic).zIndex),type+' solid mask above mosaic in live preview');
    await until(()=>!get('wm-apply').hidden);
    assert(share.disabled&&!watermarkEditor.canSave()&&outputFile===before,type+' second mask failure blocks sharing');
    assert(getComputedStyle(img).visibility==='hidden'&&stage.classList.contains('export-pending'),type+' stale image inaccessible');
@@ -43,10 +45,12 @@
    assert(outputFile!==before&&outputFile!==oldFile&&outputFile.type===type,type+' retry publishes latest file');
    const bitmap=await createImageBitmap(outputFile);
    const check=document.createElement('canvas');check.width=480;check.height=800;const pixels=check.getContext('2d');pixels.drawImage(bitmap,0,0);bitmap.close();
-   const after=pixels.getImageData(252,440,32,1).data,original=ctx.getImageData(252,440,32,1).data;
+   const after=pixels.getImageData(290,440,32,1).data,original=ctx.getImageData(290,440,32,1).data;
    let difference=0;for(let n=0;n<after.length;n+=4)difference+=Math.abs(after[n]-original[n]);
    assert(difference>900,type+' second mask present in exported pixels');
    assert(pixels.getImageData(80,150,1,1).data[0]<15,type+' first mask preserved');
+   const overlap=pixels.getImageData(248,420,20,20).data;
+   assert(overlap.every((v,i)=>i%4===3?v===255:v<15),type+' overlapping mosaic preserves opaque black pixels');
   }
   get('watermark-tab').click();get('wm-enabled').checked=true;
   const input=get('wm-text');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
