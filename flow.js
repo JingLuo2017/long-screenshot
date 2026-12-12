@@ -14,14 +14,14 @@ function mount(options){
   quick.disabled=go.disabled=locked||!usable;
   for(const id of ['adjust-crop','adjust-format'])get(id).disabled=locked||!usable;
   const fmtVal=get('format').value,fmtLabel=fmtVal==='png'?'PNG':'JPEG';
-  get('adjust-format').textContent='图片格式 · '+fmtLabel;
+  get('adjust-format').textContent='格式 · '+fmtLabel;
   if(get('format-quick')){get('format-quick').value=fmtVal;get('format-quick').disabled=locked||!usable;}
   get('format').disabled=locked||!usable;
   quick.textContent=reuse?'继续查看结果':defaults?'使用推荐设置生成':'使用当前设置生成';
   const s=get('quick-settings-summary');
-  if(s){s.hidden=!usable;s.textContent=defaults?'推荐设置：默认画面范围（12%/12%），JPEG 格式。':'生成时将使用你调整后的画面范围、片段和图片格式。';}
+  if(s){s.hidden=!usable;s.textContent=defaults?'默认排除顶部和底部各 12%':('顶部排除 '+get('top').value+'% · 底部排除 '+get('bottom').value+'%'+(isFull?'':' · 已截取片段'));}
   const s2Fmt=get('s2-tab-format');
-  if(s2Fmt)s2Fmt.textContent='图片格式 · '+fmtLabel;
+  if(s2Fmt)s2Fmt.textContent='格式 · '+fmtLabel;
   document.querySelectorAll('[data-back]').forEach(b=>b.disabled=locked||step===1);
   document.querySelectorAll('[data-clear]').forEach(b=>b.disabled=locked||(step===1&&!file.files.length&&!options.hasResult()));
   go.textContent=locked?'正在处理…':reuse?'继续查看结果':'生成长截图';
@@ -45,7 +45,7 @@ function mount(options){
   try{
    const info=await options.inspect(selected,controller.signal,()=>{
     if(probe===controller&&file.files[0]===selected)recordingStatus.textContent='正在自动恢复录屏读取…';
-   });
+   },options.preview);
    if(probe!==controller||file.files[0]!==selected)return;
    validatedFile=selected;recordingStatus.dataset.kind='ready';
    const seconds=info.duration<1?info.duration.toFixed(2):info.duration.toFixed(1);
@@ -71,6 +71,7 @@ function mount(options){
  });
  function openSettings(section){
   if(busy()||!ready())return;
+  get('panel-2').classList.toggle('show-error',false);
   get('capture-settings').open=true;show(2);
   const fineDrawer=get('s2-fine-drawer'),tabFine=get('s2-tab-fine');
   if(fineDrawer){fineDrawer.hidden=true;tabFine?.setAttribute('aria-pressed','false');}
@@ -102,6 +103,7 @@ function mount(options){
  async function generate(){
   if(busy()||!ready())return;
   const origin=step;
+  get('panel-2').classList.toggle('show-error',false);
   if(cached()){resultReturnStep=origin;show(3);return;}
   const thisFile=file.files[0],thisKey=key();let success=false;
   quickStatus.textContent='';running=true;
@@ -111,6 +113,7 @@ function mount(options){
    if(success&&options.hasResult()&&!get('output').hidden){resultFile=thisFile;resultKey=thisKey;resultStatus=get('status').textContent;resultReturnStep=origin;show(3);}
   }finally{
    running=false;
+   if(!success&&origin===2)get('panel-2').classList.toggle('show-error',true);
    if(!success&&origin===1){quickStatus.textContent=get('status').textContent;show(1);quick.focus({preventScroll:true});}
    else refresh();
   }

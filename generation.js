@@ -91,7 +91,7 @@ function probeFrame(video,signal,attempt){
   }catch{pending=false;}
  }});
 }
-async function inspect(source,signal,onRecover){
+async function inspect(source,signal,onRecover,preview){
  checkAbort(signal);if(!source||source.size===0)throw Error('录屏为空');
  for(let attempt=1;attempt<=2;attempt++){
   checkAbort(signal);const started=performance.now(),media=openMedia(source,signal,true);
@@ -99,6 +99,8 @@ async function inspect(source,signal,onRecover){
    await media.ready;checkAbort(signal);
    const info=videoInfo(media.video);
    await probeFrame(media.video,signal,attempt);checkAbort(signal);
+   // A missing thumbnail must not block processing the recording.
+   try { preview?.(media.video); } catch {}
    probeLog('ready',attempt,media.video,started);
    return info;
   }catch(error){
@@ -141,6 +143,88 @@ async function decode(blob,signal){
  try{return await cancellable(signal,(resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('图片编码失败'));image.src=url;return ()=>{image.onload=image.onerror=null;};});}
  finally{URL.revokeObjectURL(url);}
 }
+// Most sampled frames need only a small thumbnail. Keep the source canvas
+// until the stitcher accepts or discards it, and read fine pixels on demand.
+function snapshotFrame(video, time, y0, crop, smallContext, fineContext) {
+ const source = document.createElement('canvas');
+ source.width = video.videoWidth;
+ source.height = crop;
+ function sample(ctx) {
+  const {width, height} = ctx.canvas;
+  ctx.drawImage(source, 0, 0, width, height);
+  return ctx.getImageData(0, 0, width, height).data;
+ }
+ function release() { source.width = source.height = 0; }
+ try {
+  const context = source.getContext('2d');
+  if (!context) throw Error('内存不足');
+  context.drawImage(video, 0, y0, source.width, crop, 0, 0, source.width, crop);
+  let details;
+  return {
+   time, canvas: source, coarse: sample(smallContext), release,
+   get fine() {
+    if (!details) details = sample(fineContext);
+    return details;
+   }
+  };
+ } catch (error) {
+  release();
+  throw error;
+ }
+}
+
+// Pack consecutive original rows into bounded, lossless pages. Never keep
+// a canvas per strip. A short recording can be drawn without a PNG roundtrip.
+function createStripBuffer(width, signal) {
+ const capacity = Math.max(1, Math.min(2048, Math.floor(1600000 / width)));
+ const page = document.createElement('canvas');
+ page.width = width;
+ page.height = capacity;
+ const context = page.getContext('2d');
+ const pages = [];
+ let filled = 0;
+ function release() {
+  page.width = page.height = 0;
+  pages.length = 0;
+ }
+ if (!context) {
+  release();
+  throw Error('内存不足');
+ }
+ async function append(frame, y, height) {
+  while (height > 0) {
+   checkAbort(signal);
+   if (filled === capacity) {
+    pages.push(await encode(page, signal));
+    filled = 0;
+   }
+   const rows = Math.min(capacity - filled, height);
+   context.drawImage(frame.canvas, 0, y, width, rows, 0, filled, width, rows);
+   filled += rows;
+   height -= rows;
+   y += rows;
+  }
+ }
+ async function draw(out, total, onProgress) {
+  let position = 0;
+  for (let i = 0; i <= pages.length; i++) {
+   checkAbort(signal);
+   const last = i === pages.length;
+   const image = last ? page : await decode(pages[i], signal);
+   const rows = last ? filled : capacity;
+   const start = Math.round(position * out.canvas.height / total);
+   position += rows;
+   const end = Math.round(position * out.canvas.height / total);
+   if (end > start) out.drawImage(image, 0, 0, width, rows, 0, start, out.canvas.width, end - start);
+   if (!last) pages[i] = null;
+   onProgress(position / total);
+  }
+  if (position !== total) throw Error('图片编码失败');
+ }
+ function restart() { pages.length = 0; filled = 0; }
+ return {append, draw, release, restart};
+}
+
 function guidance(error){
  const message=String(error?.message||'');
  if(message.includes('90 秒'))return '录屏超过 90 秒。请在相册裁剪成 90 秒以内，再返回选择。';
@@ -161,7 +245,7 @@ function mount({cropEditor,onBusy,onResult}){
   if(invalid){status.textContent=invalid.message;cropEditor.showError(invalid);return false;}
   const {top,bottom,seam:percent}=cropValues,format=get('format').value,source=file.files[0];
   const controller=new AbortController(),signal=controller.signal;job=controller;
-  let media,small,fine,out,result,success=false,stage='',start=0;
+  let media,small,fine,out,result,strips,success=false,stage='',start=0;
   function report(nextStage,value,stageRatio){
    if(signal.aborted)return;
    if(stage!==nextStage){stage=nextStage;start=performance.now();phase.textContent=stage;}
@@ -182,31 +266,37 @@ function mount({cropEditor,onBusy,onResult}){
    const y0=Math.round(H*top/100),crop=Math.round(H*(1-bottom/100))-y0,w=160,h=Math.round(crop*w/W),fw=480,fh=Math.round(crop*fw/W);
    small=document.createElement('canvas');fine=document.createElement('canvas');small.width=w;small.height=h;fine.width=fw;fine.height=fh;
    const sx=small.getContext('2d',{willReadFrequently:true}),fx=fine.getContext('2d',{willReadFrequently:true});if(!sx||!fx)throw Error('内存不足');
+   strips=createStripBuffer(W,signal);
    result=await ScrollshotCore.build({crop,w,h,fw,fh,percent,duration,startTime:clipStart,endTime:clipEnd,
-    read:async time=>{await seek(video,time,signal);checkAbort(signal);const snapshot=document.createElement('canvas');snapshot.width=W;snapshot.height=crop;try{snapshot.getContext('2d').drawImage(video,0,y0,W,crop,0,0,W,crop);sx.drawImage(snapshot,0,0,w,h);fx.drawImage(snapshot,0,0,fw,fh);return{time,canvas:snapshot,coarse:sx.getImageData(0,0,w,h).data,fine:fx.getImageData(0,0,fw,fh).data,release(){snapshot.width=snapshot.height=0;}};}catch(error){snapshot.width=snapshot.height=0;throw error;}},
-    encode:async(frame,y,height)=>{checkAbort(signal);const slice=document.createElement('canvas');slice.width=W;slice.height=height;try{slice.getContext('2d').drawImage(frame.canvas,0,y,W,height,0,0,W,height);return await encode(slice,signal);}finally{slice.width=slice.height=0;}},
+    read:async time=>{
+     await seek(video,time,signal);
+     checkAbort(signal);
+     return snapshotFrame(video,time,y0,crop,sx,fx);
+    },
+    encode:strips.append,
+    restart:strips.restart,
     onProgress:({time})=>{const ratio=Math.min(1,Math.max(0,(time-clipStart)/clipSpan));report('正在识别画面',ratio*.85,ratio);}
    });
    checkAbort(signal);report('正在生成图片',.85,0);
-   const {parts,total,failed}=result,factor=Math.min(1,14500/total,Math.sqrt(12000000/(W*total)));
+   const {total,failed}=result,factor=Math.min(1,14500/total,Math.sqrt(12000000/(W*total)));
    out=document.createElement('canvas');out.width=Math.max(1,Math.floor(W*factor));out.height=Math.max(1,Math.floor(total*factor));const ox=out.getContext('2d');if(!ox)throw Error('内存不足');
-   let pos=0;
-   for(let i=0;i<parts.length;i++){
-    const part=parts[i],image=await decode(part.blob,signal);checkAbort(signal);
-    const a=Math.round(pos*factor),b=Math.min(out.height,Math.round((pos+part.h)*factor));if(b>a)ox.drawImage(image,0,a,out.width,b-a);
-    pos+=part.h;part.blob=null;const ratio=(i+1)/parts.length;report('正在生成图片',.85+.14*ratio,ratio);
-    await new Promise(resolve=>setTimeout(resolve,0));checkAbort(signal);
-   }
+   await strips.draw(ox,total,ratio=>report('正在生成图片',.85+.14*ratio,ratio));
+   strips.release();
+   strips=null;
    const blob=await encode(out,signal,format==='png'?'image/png':'image/jpeg',.94);checkAbort(signal);
    const rawCanvas=out;out=null;
    onResult(blob,rawCanvas);success=true;
-   status.textContent=`生成完成：${rawCanvas.width} × ${rawCanvas.height} 像素，${(blob.size/1024/1024).toFixed(2)} MB。${factor<1?'图片较长，已自动缩小。':''}${result.tailUnconfirmed?'录屏末尾的画面有变化，未能确认全部拼入，请对照录屏最后一屏检查。':''}${failed?'部分画面没有足够重叠或存在动画，请检查有无遗漏。':''}`;
+   const warnings=[];
+   if(result.tailUnconfirmed)warnings.push('末尾画面有变化，请对照录屏核对最后一屏。');
+   if(failed)warnings.push(`录屏第 ${result.firstUncertain.toFixed(1)} 秒附近重叠不足，请核对接缝。`);
+   if(factor<1)warnings.push('图片较长，已自动缩小。');
+   status.textContent=warnings.join(' ');
    report('正在生成图片',1,1);return true;
   }catch(error){status.textContent=signal.aborted?'已取消生成。录屏和设置已保留，可直接重新生成。':guidance(error);return false;}
   finally{
    media?.close();
    for(const canvas of [small,fine,out])if(canvas)canvas.width=canvas.height=0;
-   if(result)for(const part of result.parts)part.blob=null;
+   strips?.release();
    job=null;file.disabled=false;fields.disabled=false;cancel.disabled=true;onBusy(false);
    if(!success){cropEditor.resume();requestAnimationFrame(()=>get('go').focus({preventScroll:true}));}
   }

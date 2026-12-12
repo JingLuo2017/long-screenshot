@@ -87,12 +87,12 @@ const readable=value=>Number(value.toFixed(1));
 function paintTrim(){
  if(!trimSummary)return;
  if(!duration){get('trim-selected-range').textContent=get('trim-selected-duration').textContent='';seek.disabled=trimEndInput.disabled=true;return;}
- const s=clamp(trimStart,0,duration),e=clamp(trimEnd||duration,s,duration),span=Math.max(0,e-s);
+ const s=clamp(trimStart,0,duration),e=clamp(trimEnd||duration,s,duration),span=(Math.round(e*10)-Math.round(s*10))/10;
  const isFull=s<=0.05&&e>=duration-0.05;
  const time=value=>{const tenths=Math.round(value*10);return `${String(Math.floor(tenths/600)).padStart(2,'0')}:${String(Math.floor(tenths/10)%60).padStart(2,'0')}.${tenths%10}`;};
  get('trim-start-time').textContent=time(s);get('trim-end-time').textContent=time(e);
  get('trim-selected-range').textContent=`已选 ${time(s)}–${time(e)}`;
- get('trim-selected-duration').textContent=`· 共 ${span.toFixed(1)} 秒`;
+ get('trim-selected-duration').textContent=`共 ${span.toFixed(1)} 秒`;
  for(const el of [seek,trimEndInput]){el.max=String(duration);el.disabled=!url||suspended;}
  seek.value=String(s);trimEndInput.value=String(e);
  seek.setAttribute('aria-valuetext',`起点 ${time(s)}`);trimEndInput.setAttribute('aria-valuetext',`终点 ${time(e)}`);
@@ -116,7 +116,7 @@ function paint(){
 function fitStage(){
  const rail=stage.parentElement;
  if(!rail||preview.hidden)return;
- const rw=Math.max(0,rail.clientWidth-12),rh=Math.max(0,rail.clientHeight-12);
+ const rw=Math.max(0,rail.clientWidth-12),rh=Math.max(0,rail.clientHeight-44);
  if(!rw||!rh)return;
  const ratio=parseFloat(stage.style.getPropertyValue('--crop-ratio'))||0.5;
  const h=Math.min(rh,rw/ratio),w=h*ratio;

@@ -41,7 +41,15 @@ function sample(canvas,w,h){
 }
 async function test(mode,speed,clipDuration=duration){
  const parts=[];
- const pos=t=>Math.round((mode==='paused'?Math.min(t,1):mode==='held-tail'?Math.min(t,duration-1/60):t)*speed);
+ function pos(t) {
+  if (mode === 'variable') {
+   const seconds = Math.min(t,.5) * .4 + Math.max(0,Math.min(t,1)-.5)*1.8 + Math.max(0,t-1.25)*.7;
+   return Math.round(seconds * speed);
+  }
+  if (mode === 'paused') t = Math.min(t,1);
+  if (mode === 'held-tail') t = Math.min(t,duration-1/60);
+  return Math.round(t * speed);
+ }
  const output=await ScrollshotCore.build({crop:height,w:160,h:240,fw:width,fh:height,percent:45,duration:clipDuration,
   read:async time=>{
    draw(mode,pos(time),Math.round(time*24));
@@ -70,7 +78,7 @@ async function main(){
   }
   return;
  }
- for(const [mode,speed] of [['wallpaper',252],['wallpaper',91],['plain',252],['paused',252],['cut',252]]){
+ for(const [mode,speed] of [['wallpaper',252],['wallpaper',91],['plain',252],['variable',240],['plain',1080],['paused',252],['cut',252]]){
   console.log(mode,speed,await test(mode,speed));
  }
  console.log('held tail',await test('held-tail',252,3));

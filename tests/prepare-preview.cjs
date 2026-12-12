@@ -3,6 +3,8 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist');fs.mkdirSync(dist,{recursive:true});fs.mkdirSync(path.join(root,'.openai'),{recursive:true});
 if(!fs.existsSync(path.join(root,'.openai/hosting.json')))fs.writeFileSync(path.join(root,'.openai/hosting.json'),JSON.stringify({static:{directory:'dist'}}));
 for(const file of fs.readdirSync(root))if(/\.(js|css|html|json|png|webmanifest)$/.test(file))fs.copyFileSync(path.join(root,file),path.join(dist,file));
+fs.mkdirSync(path.join(dist,'assets'),{recursive:true});
+fs.copyFileSync(path.join(root,'assets/lake.webp'),path.join(dist,'assets/lake.webp'));
 const fixture=`<script>(async()=>{const c=document.createElement('canvas');c.width=750;c.height=1800;const x=c.getContext('2d');x.fillStyle='#d93025';x.fillRect(0,0,375,600);x.fillStyle='#2255c7';x.fillRect(375,0,375,600);x.fillStyle='#123456';x.fillRect(0,600,750,600);x.fillStyle='#15803d';x.fillRect(0,1200,750,600);const blob=await new Promise(r=>c.toBlob(r));outputFile=new File([blob],'qa.png',{type:'image/png'});$('result').src=URL.createObjectURL(blob);watermarkEditor.setBase(blob);$('output').hidden=false;imageViewer.reset();qaFlow.show(3);window.qaShowStep=step=>qaFlow.show(step);if(document.getElementById('gesture-results')){await $('result').decode();const test=document.createElement('script');test.src='./gestures-browser.js';document.body.append(test);}})();</script>`;
 const qa=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('ScrollshotFlow.mount({','const qaFlow=ScrollshotFlow.mount({').replace('</body>',fixture+'</body>');
 fs.writeFileSync(path.join(dist,'qa.html'),qa);fs.copyFileSync(path.join(__dirname,'color-browser.js'),path.join(dist,'color-browser.js'));
@@ -18,7 +20,12 @@ sizes.forEach(([width,height])=>{
   const doc=frame.contentDocument,get=id=>doc.getElementById(id),rect=id=>get(id).getBoundingClientRect();
   while(!frame.contentWindow.qaShowStep)await new Promise(r=>setTimeout(r,50));
   frame.contentWindow.qaShowStep(2);
-  const checks=[doc.documentElement.scrollWidth<=width,!!get('crop-frame'),!!get('trim-end'),!!get('trim-reset')];
+  get('crop-preview-status').hidden=true;
+  get('crop-preview').hidden=false;
+  const rail=doc.querySelector('.crop-preview-rail').getBoundingClientRect();
+  const checks=[doc.documentElement.scrollWidth<=width,rail.height>90,rect('trim-range').top>=rail.bottom,
+    rect('go').bottom<=height,rect('trim-start-time').top===rect('trim-end-time').top];
+  get('crop-preview').hidden=true;
   frame.contentWindow.qaShowStep(3);get('watermark-tab').click();
   checks.push(get('wm-opacity').value==='20',rect('editor-viewport').height>0,rect('wm-color').right<=width);
   get('draw-mode').click();
