@@ -1,0 +1,305 @@
+<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta charset="utf-8"><meta name="app-version" content="2.0.1"><meta name="theme-color" content="#2065ed"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="长截图测试版"><link rel="manifest" href="./manifest.webmanifest?v=2.0.1"><link rel="apple-touch-icon" href="./icon-192.png"><title>长截图 2.0.1 测试版</title><meta name="description" content="专为 iOS 打造的长截图工具">
+<link rel="preload" as="image" href="./assets/lake.webp?v=2.0.1">
+<link rel="stylesheet" href="./mobile.css?v=2.0.1">
+<body>
+<main class="app-shell">
+<header class="compact-topbar">
+  <div class="topbar-row">
+    <div class="topbar-brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h1>长截图 <small style="color:#1758be;font-size:.76em">2.0.1 测试版</small></h1>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="open-help" aria-label="使用说明"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></svg><span>使用说明</span></button>
+      <button type="button" id="check-updates" aria-label="检查更新"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6m-5 3a8 8 0 0 0 14 4l3-3m0 6v-6h-6"/></svg><span>检查更新</span></button>
+    </div>
+  </div>
+  <div class="update-banner" id="update-banner" hidden><span>发现新版本 <strong id="available-version"></strong></span><button id="show-update" type="button">查看更新</button></div>
+  <p id="update-check-status" role="status"></p>
+  <p id="step-announcement" class="sr-only" role="status" tabindex="-1"></p>
+</header>
+<div class="workspace">
+  <ol class="flow-steps" aria-label="操作步骤">
+    <li data-step="1" class="active"><span>1</span>选择录屏</li>
+    <li data-step="2"><span>2</span>画面与片段</li>
+    <li data-step="3"><span>3</span>编辑保存</li>
+  </ol>
+  <div class="primary">
+<section class="step-panel" id="panel-1" aria-labelledby="input-title">
+  <div class="artboard" aria-hidden="true">
+    <div class="panorama">
+      <div class="print sky"></div><div class="print lake"></div><div class="print train"></div>
+      <i class="guide upper"></i><i class="guide lower"></i>
+    </div>
+    <canvas id="recording-preview" hidden></canvas>
+  </div>
+  <div class="import-pane">
+    <h2 id="input-title">导入滚动录屏</h2>
+    <p class="input-copy">选择一段竖屏录屏，时长不超过 <b>90 秒</b></p>
+    <label class="upload-area" id="drop-area" for="file">
+      <input id="file" type="file" accept="video/*,.mp4,.mov,.m4v" aria-label="选择录屏" aria-describedby="recording-status">
+      <span class="media-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="file-display" hidden><span class="file-badge"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4Z" fill="currentColor"/></svg></span><span id="file-name"></span></span>
+      <span class="choose button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="choose-label">选择录屏</span></span>
+      <span class="drop-copy">或将视频文件拖到这里</span>
+    </label>
+    <p id="recording-status" role="status"></p>
+    <button id="retry-recording" class="button secondary" type="button" hidden>重试读取</button>
+    <small id="quick-settings-summary" hidden></small>
+    <p id="quick-status" role="status"></p>
+    <div id="quick-options" hidden>
+      <div class="quick-config">
+        <button class="button secondary" id="adjust-crop" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v13a2 2 0 0 0 2 2h13M3 6h13a2 2 0 0 1 2 2v13"/></svg>画面与片段</button>
+        <div class="format-select-wrap">
+          <button class="button secondary" id="adjust-format" type="button" tabindex="-1">格式 · JPEG</button>
+          <select id="format-quick" aria-label="图片格式"><option value="jpeg">清晰小体积 JPEG（推荐）</option><option value="png">无损 PNG</option></select>
+        </div>
+      </div>
+      <button class="button" id="quick-generate" type="button" disabled>使用推荐设置生成</button>
+    </div>
+    <button class="text-button" id="clear-selection" data-clear type="button" disabled>清空录屏</button>
+    <p class="privacy-line"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>仅在本机处理，录屏不会上传</p>
+  </div>
+</section>
+<section class="card step-panel" id="panel-2" hidden aria-labelledby="settings-title">
+  <h2 id="settings-title" class="sr-only">设置与生成</h2>
+  <div class="top-action-dock">
+    <div class="action-bar s2-topbar">
+      <button class="button secondary" data-back type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>返回</button>
+      <strong>调整画面与片段</strong>
+      <button class="button quiet" data-clear type="button">清空</button>
+    </div>
+  </div>
+  <div class="stage-area step2-stage">
+    <fieldset id="generation-settings">
+      <details id="capture-settings" open>
+        <summary class="sr-only">画面区域设置</summary>
+        <p id="crop-preview-status" role="status">正在读取录屏预览…</p>
+        <button id="crop-preview-retry" class="button secondary" type="button" hidden>重试预览</button>
+        <div id="crop-preview" hidden>
+          <div class="crop-preview-rail">
+            <div id="crop-stage">
+              <video id="crop-video" muted playsinline preload="auto" disablepictureinpicture aria-label="录屏画面预览"></video>
+              <div class="crop-excluded crop-excluded-top" aria-hidden="true"></div>
+              <div class="crop-excluded crop-excluded-bottom" aria-hidden="true"></div>
+              <div class="crop-kept" aria-hidden="true"></div>
+              <div id="crop-seam-line" aria-hidden="true"></div>
+              <button id="crop-top-handle" class="crop-handle" type="button" role="slider" aria-label="顶部排除边界" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="40" aria-valuenow="12"><span>上边界</span></button>
+              <button id="crop-bottom-handle" class="crop-handle" type="button" role="slider" aria-label="底部排除边界" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="40" aria-valuenow="12"><span>下边界</span></button>
+            </div>
+          </div>
+          <div class="crop-scrubber">
+            <p class="trim-help">拖动蓝线排除固定区域，拖动圆点截取片段</p>
+            <div class="trim-heading">
+              <label class="trim-endpoint" for="crop-frame"><span>起点</span><output id="trim-start-time" for="crop-frame">00:00.0</output></label>
+              <small id="trim-summary" aria-live="polite"><span id="trim-selected-range"></span><span id="trim-selected-duration"></span></small>
+              <label class="trim-endpoint" for="trim-end"><span>终点</span><output id="trim-end-time" for="trim-end">00:00.0</output></label>
+            </div>
+            <div class="trim-range-row">
+              <div id="trim-range" class="trim-range">
+                <div class="trim-track" aria-hidden="true"></div><div id="trim-selection" class="trim-selection" aria-hidden="true"></div>
+                <input id="crop-frame" aria-label="片段起点" type="range" min="0" max="1" value="0" step="0.01" disabled>
+                <input id="trim-end" aria-label="片段终点" type="range" min="0" max="1" value="1" step="0.01" disabled>
+              </div>
+              <button class="button quiet" id="trim-reset" type="button" disabled>恢复全长</button>
+            </div>
+            <output id="crop-frame-time" for="crop-frame trim-end" role="status"></output>
+          </div>
+        </div>
+      </details>
+    </fieldset>
+
+    <section id="flow-busy" aria-label="生成进度" hidden>
+      <div class="progress-art" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="generate-heading"><strong id="generate-phase" role="status">正在识别画面</strong><span id="progress-percent" aria-hidden="true">0%</span></div>
+      <progress id="progress" aria-label="长截图生成进度" max="1" value="0"></progress>
+      <p id="generate-hint">正在本机处理，请保持页面在前台。</p>
+      <button class="button secondary" type="button" id="cancel-generation" disabled>取消生成</button>
+      <div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.1</span> 测试版</span><span>基于 ChatGPT 6.3 Astra 实现</span></div>
+    </section>
+    <p id="status" role="status">请选择一段录屏。</p>
+  </div>
+  <div class="bottom-dock">
+    <div id="s2-fine-drawer" class="dock-drawer" hidden>
+      <details id="crop-precision" open>
+        <summary class="sr-only">精细设置（百分比）</summary>
+        <div class="fine-grid">
+          <label for="top">顶部排除<span class="number-field"><input id="top" type="number" step="0.1" value="12" min="0" max="40" inputmode="decimal">%</span></label>
+          <label for="bottom">底部排除<span class="number-field"><input id="bottom" type="number" step="0.1" value="12" min="0" max="40" inputmode="decimal">%</span></label>
+          <label for="seam">参考接缝<span class="number-field"><input id="seam" type="number" step="0.1" value="45" min="25" max="70" inputmode="decimal">%</span></label>
+        </div>
+        <div class="fine-footer">
+          <small id="crop-retained"></small>
+          <button type="button" class="button quiet" id="use-auto" hidden>用识别值</button><button type="button" class="button quiet" id="crop-defaults">默认 12%</button>
+        </div>
+      </details>
+    </div>
+    <div class="s2-bottom-bar">
+      <button type="button" id="s2-tab-fine" class="button quiet" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h4m4 0h10M3 16h9m4 0h5"/><circle cx="9" cy="8" r="2.2"/><circle cx="14" cy="16" r="2.2"/></svg>精细设置</button>
+      <div class="format-select-wrap">
+        <button type="button" id="s2-tab-format" class="button quiet" tabindex="-1">格式 · JPEG</button>
+        <select id="format" aria-label="图片格式"><option value="jpeg">清晰小体积 JPEG（推荐）</option><option value="png">无损 PNG</option></select>
+      </div>
+      <button class="button" id="go" disabled>生成长截图</button>
+    </div>
+  </div>
+</section>
+<section class="card editor-card step-panel" id="panel-3" hidden aria-labelledby="output-title">
+  <h2 id="output-title" class="sr-only">编辑保存</h2>
+  <div id="output" hidden>
+    <div class="top-action-dock">
+      <div class="action-bar">
+        <button class="button secondary" data-back type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>返回</button>
+        <button class="button quiet" data-clear type="button">清空</button>
+        <button class="button" id="share" type="button" aria-label="保存或分享长截图">保存长截图</button>
+      </div>
+    </div>
+    <div class="stage-area step3-stage">
+      <p id="result-summary" class="result-summary"></p>
+      <section class="editor-shell" aria-label="长图预览与编辑">
+        <div class="editor-viewport" id="editor-viewport" tabindex="0" role="region" aria-label="可缩放长图预览" aria-describedby="editor-hint">
+          <div class="image-editor" id="image-stage">
+            <img id="result" alt="生成的长截图" draggable="false">
+            <div id="privacy-layer" aria-label="隐私遮盖绘制区域"></div>
+          </div>
+        </div>
+        <button id="privacy-delete" type="button" aria-label="移除当前遮盖" hidden><span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6m4-6v6"/></svg></span></button>
+      </section>
+    </div>
+    <section id="watermark-editor" class="bottom-dock editing-settings" aria-label="编辑设置">
+      <div class="tool-panel dock-drawer" id="watermark-panel" hidden>
+        <div class="wm-top-row">
+          <label class="watermark-toggle"><input id="wm-enabled" type="checkbox"><span>水印</span></label>
+          <label for="wm-text" class="sr-only">水印文字</label>
+          <input id="wm-text" aria-describedby="wm-text-error" type="text" maxlength="80" placeholder="当前日期时间，可直接改写" autocomplete="off" disabled>
+        </div>
+        <p id="wm-text-error" role="status" hidden>请输入水印文字，或关闭水印。</p>
+        <fieldset id="wm-fields" disabled>
+          <div class="wm-compact-row">
+            <label class="wm-inline-field" for="wm-position"><span>位置</span><select id="wm-position"><option value="bottom-right">右下角</option><option value="bottom-left">左下角</option><option value="top-right">右上角</option><option value="top-left">左上角</option><option value="center">居中</option><option value="tile">全图平铺</option></select></label>
+            <label class="wm-inline-field wm-color-field" for="wm-color"><span>颜色</span><input id="wm-color" class="system-color" type="color" value="#1d3437"></label>
+          </div>
+          <div class="wm-compact-row">
+            <label class="wm-inline-field" for="wm-size"><span>字号</span><input id="wm-size" type="range" min="12" max="60" value="34"><output for="wm-size" id="size-value">34</output></label>
+            <label class="wm-inline-field" for="wm-opacity"><span>透明</span><input id="wm-opacity" type="range" min="5" max="80" value="20"><output for="wm-opacity" id="opacity-value">20%</output></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="tool-panel dock-drawer" id="privacy-panel" hidden>
+        <div class="mask-compact-bar">
+          <div class="mask-style-switch" role="group" aria-label="遮盖样式">
+            <button id="mask-style-solid" class="button quiet" type="button" aria-pressed="true">纯色</button>
+            <button id="mask-style-mosaic" class="button quiet" type="button" aria-pressed="false" aria-controls="mask-mosaic-styles" aria-expanded="false">马赛克</button>
+          </div>
+          <div id="mask-mosaic-styles" class="mask-mosaic-styles" role="group" aria-label="马赛克样式" hidden>
+            <button id="mask-mosaic-pixel" class="mask-effect-button" type="button" aria-label="方块马赛克" aria-pressed="false" title="方块马赛克"><span class="pixel-style-icon" aria-hidden="true"></span></button>
+            <button id="mask-mosaic-glass" class="mask-effect-button" type="button" aria-label="毛玻璃" aria-pressed="true" title="毛玻璃"><span class="glass-style-icon" aria-hidden="true">≋</span></button>
+          </div>
+          <span class="mask-mosaic-tip" id="mask-mosaic-tip">轻点遮盖可改色</span>
+          <button id="privacy-clear" class="button quiet" type="button" disabled>清除全部</button>
+        </div>
+      </div>
+      <div class="tool-panel dock-drawer" id="more-panel" hidden>
+        <p id="editor-hint"></p>
+        <p>点击顶部「保存长截图」，在系统分享菜单中选择“存储图像”（桌面端将直接下载）。</p>
+        <p>默认单指拖动看图；开启「框选遮盖」后，单指拖拽即可绘制或调整遮盖，轻点纯色遮盖可改色，再次点「框选遮盖」回到看图。两种状态下都可双指滑动和捏合缩放。</p>
+      </div>
+      <div class="wm-status-row">
+        <p id="wm-status" role="status">图片准备好后，可点「保存长截图」。</p>
+        <button id="wm-apply" class="button secondary" type="button" hidden>重试合成</button>
+      </div>
+      <div class="edit-tabs" role="group" aria-label="编辑工具">
+        <button id="watermark-tab" data-tool="watermark-panel" type="button" aria-controls="watermark-panel" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7V4h16v3m-8-3v16m-4 0h8"/></svg>文字水印</button>
+        <button id="draw-mode" data-tool="privacy-panel" type="button" aria-controls="privacy-panel" aria-pressed="false" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="4 4"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg>框选遮盖</button>
+        <button id="more-tab" data-tool="more-panel" type="button" aria-controls="more-panel" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="19" cy="12" r="1.1" fill="currentColor"/></svg>更多</button>
+      </div>
+    </section>
+  </div>
+</section>
+</div>
+<footer><div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.1</span> 测试版</span><span>基于 ChatGPT 6.3 Astra 实现</span></div></footer>
+</div>
+</main>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="dialog-head"><h2 id="help-title">使用说明</h2><button id="help-close" type="button" aria-label="关闭说明"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="help-dialog-body">
+    <h3>录制屏幕</h3>
+    <p>保持竖屏，开头和结尾各停留一秒。向上匀速滑动，让相邻画面有重叠。单段最长 90 秒。</p>
+    <h3>调整与生成</h3>
+    <p>导入时自动估计固定区域，未能判断的一侧按 12% 处理。进入「画面与片段」检查蓝线并微调，圆点可截取片段。「精细数值」可恢复识别值或默认比例。</p>
+    <h3>编辑与保存</h3>
+    <p>按需添加文字水印或遮盖隐私。iPhone 请用 Safari 打开，点「保存长截图」后选择「存储图像」。电脑端可直接下载。</p>
+    <p class="privacy-line"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>录屏与图片均在本机浏览器中处理。</p>
+    <span id="offline-status" role="status" hidden></span>
+    <div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.1</span> 测试版</span><span>基于 ChatGPT 6.3 Astra 实现</span></div>
+  </div>
+</dialog>
+<dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-description"><div class="dialog-head"><h2 id="clear-title">清空本次内容？</h2></div><p id="clear-description">本次录屏、设置、水印、遮盖和生成结果都会清除，无法撤销。相册里的原录屏不会删除。</p><div class="clear-actions"><button class="button quiet" id="clear-cancel" type="button" autofocus>取消</button><button class="button" id="clear-confirm" type="button">确认清空</button></div></dialog><dialog id="save-dialog" aria-labelledby="save-title" aria-describedby="save-description"><div class="dialog-head"><h2 id="save-title">保存提醒</h2></div><p id="save-description">若您已选择「存储图像」，请前往系统相册查看长截图。</p><button class="button" id="save-dismiss" type="button" autofocus>知道了</button></dialog><dialog id="update-dialog" aria-labelledby="update-title" aria-describedby="update-intro"><div class="dialog-head"><h2 id="update-title">发现新版本 <span id="update-version"></span></h2><button id="update-close" type="button" aria-label="关闭更新提示"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="update-intro">新版本已发布，更新后可使用以下改进：</p><ul id="update-notes"></ul><p id="update-warning" hidden>更新会重新载入页面。请先保存当前图片，录屏和编辑内容不会保留。</p><p id="update-status" role="status"></p><button id="update-now" type="button" class="button">更新并重新载入</button><button id="update-later" type="button" class="button quiet">暂不更新</button></dialog><script src="./fixed-bars.js?v=2.0.1"></script><script src="./core.js?v=2.0.1"></script><script src="./crop.js?v=2.0.1"></script><script src="./generation.js?v=2.0.1"></script><script src="./extras.js?v=2.0.1"></script><script src="./flow.js?v=2.0.1"></script><script src="./editor.js?v=2.0.1"></script><script src="./updates.js?v=2.0.1"></script>
+<script src="./studio.js?v=2.0.1"></script>
+<script>
+const $=id=>document.getElementById(id), file=$('file'), go=$('go'), status=$('status'), progress=$('progress');let outputURL, outputFile;
+const watermarkEditor=ScrollshotExtras.bindWatermark(blob=>{const extension=blob.type==='image/jpeg'?'jpg':'png';outputFile=new File([blob],`长截图.${extension}`,{type:blob.type});if(outputURL)URL.revokeObjectURL(outputURL);outputURL=URL.createObjectURL(blob);$('result').src=outputURL});
+const imageViewer=ScrollshotViewer.mount({onCancelMask:watermarkEditor.cancelGesture,onExitMask:watermarkEditor.pauseDrawing});
+const isMobileDevice=()=>/iPad|iPhone|iPod|Android/i.test(navigator.userAgent)||((navigator.platform==='MacIntel')&&navigator.maxTouchPoints>1);
+const downloadOutput=()=>{if(!outputFile)return;const url=URL.createObjectURL(outputFile),a=document.createElement('a');a.href=url;a.download=outputFile.name||'长截图.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);};
+let shareInProgress=false;
+const saveDialog=$('save-dialog');
+$('save-dismiss').addEventListener('click',()=>saveDialog.close());
+saveDialog.addEventListener('cancel',e=>e.preventDefault());
+function showSaveReminder(){
+ if(saveDialog.open)return;
+ try{saveDialog.showModal();}catch(error){console.debug('[scrollshot save] reminder unavailable',error?.name);}
+}
+$('share').onclick=async()=>{
+ if(!outputFile||!watermarkEditor.canSave()||shareInProgress||saveDialog.open)return;
+ const wmStatus=$('wm-status');
+ shareInProgress=true;
+ try{
+  if(navigator.canShare && navigator.canShare({files:[outputFile]})){
+   await navigator.share({files:[outputFile],title:'长截图'});
+   wmStatus.textContent='系统分享已结束。若您选择了“存储图像”，请前往相册确认是否保存成功。';
+    showSaveReminder();
+  }else if(isMobileDevice()){
+   const msg=location.protocol!=='https:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'
+    ?'当前为局域网 HTTP 测试地址，iOS/手机浏览器仅在 HTTPS 下允许弹出系统分享框。请长按上方图片“存储到照片”，正式发布到 GitHub Pages (HTTPS) 后即可弹出系统分享框。'
+    :'当前浏览器不支持直接呼出系统分享，请用 Safari 打开本页，或长按上方图片选择“存储到照片”。';
+   wmStatus.textContent=msg;
+  }else{
+   downloadOutput();
+   wmStatus.textContent='桌面端不支持系统文件分享，已直接下载图片文件。';
+  }
+ }catch(e){
+  if(e.name==='AbortError'){
+   wmStatus.textContent='已取消分享。';
+  }else if(e.name==='NotAllowedError'){
+   wmStatus.textContent='系统未允许打开分享菜单，请再次点保存，或长按已合成的图片保存。';
+  }else if(isMobileDevice()){
+   wmStatus.textContent='无法打开系统分享菜单。请长按上方图片保存，或使用 Safari 打开本页。';
+  }else{
+   downloadOutput();
+   wmStatus.textContent='无法打开系统分享菜单，已尝试直接下载图片。';
+  }
+ }finally{shareInProgress=false;}
+};
+ScrollshotStudio.mount();
+const cropEditor=ScrollshotCrop.mount();
+const generation=ScrollshotGeneration.mount({cropEditor,onBusy:value=>watermarkEditor.setGenerating(value),onResult:(blob,rawCanvas)=>{
+ const extension=blob.type==='image/jpeg'?'jpg':'png';
+ outputFile=new File([blob],`长截图.${extension}`,{type:blob.type});
+ if(outputURL)URL.revokeObjectURL(outputURL);
+ outputURL=URL.createObjectURL(blob);$('result').src=outputURL;
+ watermarkEditor.setBase(blob,rawCanvas);imageViewer.reset();$('output').hidden=false;
+}});
+go.onclick=generation.run;
+ScrollshotUpdates.mount({isBusy:()=>file.disabled||!!(outputFile&&$('share').disabled),hasData:()=>!!(file.files.length||outputFile)});
+ScrollshotFlow.mount({inspect:ScrollshotGeneration.inspect,preview:ScrollshotStudio.preview,inspectError:ScrollshotGeneration.inspectError,trim:()=>cropEditor.trim(),onStepChange:(step,running)=>{watermarkEditor.pauseDrawing();cropEditor.setActive(step===2&&!running);imageViewer.setEditing(step===3)},hasResult:()=>outputFile!==null&&!!outputFile,reset:()=>{
+file.value='';for(const [id,value] of Object.entries({top:'12',bottom:'12',seam:'45',format:'jpeg'}))$(id).value=value;
+if(outputURL)URL.revokeObjectURL(outputURL);outputURL=null;outputFile=null;$('result').removeAttribute('src');$('output').hidden=true;
+$('progress').value=0;status.textContent='请选择一段录屏。';go.disabled=true;watermarkEditor.reset();ScrollshotStudio.reset();imageViewer.reset();
+document.querySelectorAll('details').forEach(d=>{if(d.id!=='capture-settings'&&d.id!=='crop-precision')d.open=false;});cropEditor.reset();
+}});
+$('open-help')?.addEventListener('click',()=>$('help-dialog')?.showModal());
+$('help-close')?.addEventListener('click',()=>$('help-dialog')?.close());
+</script></body></html>
+
+
