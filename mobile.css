@@ -5,7 +5,7 @@
  --blue:#2064ed;
  --pale:#edf4ff;
  --line:#dfe6f0;
- --paper:url('./assets/lake.webp?v=2.0.1');
+ --paper:url('./assets/ink.webp?v=2.0.2');
  --shadow:0 18px 65px #2547770d,0 2px 6px #29416a05;
  font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
  color:var(--ink);
@@ -338,7 +338,7 @@ dialog>.button {margin-top:16px;width:100%}
  #panel-1 {grid-template-columns:100%;min-height:0}
  .artboard {height:clamp(150px,24svh,228px);background:#e0eeff}
  .panorama {position:absolute;width:100%;max-width:none;height:100%;transform:none;aspect-ratio:auto}
- .print {height:100%;border-radius:0;box-shadow:none;outline:0;transform:none;top:0;width:100%;left:0;bottom:auto;background-size:100% auto;background-position:50% 18%}
+ .print {height:100%;border-radius:0;box-shadow:none;outline:0;transform:none;top:0;width:100%;left:0;bottom:auto;background-size:100% auto;background-position:50% 9%}
  .sky {clip-path:inset(0 0 71% 0)}
  .lake {clip-path:inset(29.6% 0 34% 0)}
  .train {clip-path:inset(66.6% 0 0 0)}

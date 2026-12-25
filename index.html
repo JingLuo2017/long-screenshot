@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta charset="utf-8"><meta name="app-version" content="2.0.1"><meta name="theme-color" content="#2065ed"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="录屏转长截图"><link rel="manifest" href="./manifest.webmanifest?v=2.0.1"><link rel="apple-touch-icon" href="./icon-192.png"><title>录屏转长截图</title><meta name="description" content="专为 iOS 打造的长截图工具">
-<link rel="preload" as="image" href="./assets/lake.webp?v=2.0.1">
-<link rel="stylesheet" href="./mobile.css?v=2.0.1">
+<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta charset="utf-8"><meta name="app-version" content="2.0.2"><meta name="theme-color" content="#2065ed"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="录屏转长截图"><link rel="manifest" href="./manifest.webmanifest?v=2.0.2"><link rel="apple-touch-icon" href="./icon-192.png"><title>录屏转长截图</title><meta name="description" content="专为 iOS 打造的长截图工具">
+<link rel="preload" as="image" href="./assets/ink.webp?v=2.0.2">
+<link rel="stylesheet" href="./mobile.css?v=2.0.2">
 <body>
 <main class="app-shell">
 <header class="compact-topbar">
@@ -115,7 +115,7 @@
       <progress id="progress" aria-label="长截图生成进度" max="1" value="0"></progress>
       <p id="generate-hint">正在本机处理，请保持页面在前台。</p>
       <button class="button secondary" type="button" id="cancel-generation" disabled>取消生成</button>
-      <div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.1</span></span><span>基于 ChatGPT 6.3 Astra 实现</span></div>
+      <div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.2</span></span><span>基于 ChatGPT 6.3 Astra 实现</span></div>
     </section>
     <p id="status" role="status">请选择一段录屏。</p>
   </div>
@@ -217,7 +217,7 @@
   </div>
 </section>
 </div>
-<footer><div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.1</span></span><span>基于 ChatGPT 6.3 Astra 实现</span></div></footer>
+<footer><div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.2</span></span><span>基于 ChatGPT 6.3 Astra 实现</span></div></footer>
 </div>
 </main>
 <dialog id="help-dialog" aria-labelledby="help-title">
@@ -231,11 +231,11 @@
     <p>按需添加文字水印或遮盖隐私。iPhone 请用 Safari 打开，点「保存长截图」后选择「存储图像」。电脑端可直接下载。</p>
     <p class="privacy-line"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>录屏与图片均在本机浏览器中处理。</p>
     <span id="offline-status" role="status" hidden></span>
-    <div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.1</span></span><span>基于 ChatGPT 6.3 Astra 实现</span></div>
+    <div class="app-credit"><span>作者：老杨</span><span>v<span data-app-version>2.0.2</span></span><span>基于 ChatGPT 6.3 Astra 实现</span></div>
   </div>
 </dialog>
-<dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-description"><div class="dialog-head"><h2 id="clear-title">清空本次内容？</h2></div><p id="clear-description">本次录屏、设置、水印、遮盖和生成结果都会清除，无法撤销。相册里的原录屏不会删除。</p><div class="clear-actions"><button class="button quiet" id="clear-cancel" type="button" autofocus>取消</button><button class="button" id="clear-confirm" type="button">确认清空</button></div></dialog><dialog id="save-dialog" aria-labelledby="save-title" aria-describedby="save-description"><div class="dialog-head"><h2 id="save-title">保存提醒</h2></div><p id="save-description">若您已选择「存储图像」，请前往系统相册查看长截图。</p><button class="button" id="save-dismiss" type="button" autofocus>知道了</button></dialog><dialog id="update-dialog" aria-labelledby="update-title" aria-describedby="update-intro"><div class="dialog-head"><h2 id="update-title">发现新版本 <span id="update-version"></span></h2><button id="update-close" type="button" aria-label="关闭更新提示"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="update-intro">新版本已发布，更新后可使用以下改进：</p><ul id="update-notes"></ul><p id="update-warning" hidden>更新会重新载入页面。请先保存当前图片，录屏和编辑内容不会保留。</p><p id="update-status" role="status"></p><button id="update-now" type="button" class="button">更新并重新载入</button><button id="update-later" type="button" class="button quiet">暂不更新</button></dialog><script src="./fixed-bars.js?v=2.0.1"></script><script src="./core.js?v=2.0.1"></script><script src="./crop.js?v=2.0.1"></script><script src="./generation.js?v=2.0.1"></script><script src="./extras.js?v=2.0.1"></script><script src="./flow.js?v=2.0.1"></script><script src="./editor.js?v=2.0.1"></script><script src="./updates.js?v=2.0.1"></script>
-<script src="./studio.js?v=2.0.1"></script>
+<dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-description"><div class="dialog-head"><h2 id="clear-title">清空本次内容？</h2></div><p id="clear-description">本次录屏、设置、水印、遮盖和生成结果都会清除，无法撤销。相册里的原录屏不会删除。</p><div class="clear-actions"><button class="button quiet" id="clear-cancel" type="button" autofocus>取消</button><button class="button" id="clear-confirm" type="button">确认清空</button></div></dialog><dialog id="save-dialog" aria-labelledby="save-title" aria-describedby="save-description"><div class="dialog-head"><h2 id="save-title">保存提醒</h2></div><p id="save-description">若您已选择「存储图像」，请前往系统相册查看长截图。</p><button class="button" id="save-dismiss" type="button" autofocus>知道了</button></dialog><dialog id="update-dialog" aria-labelledby="update-title" aria-describedby="update-intro"><div class="dialog-head"><h2 id="update-title">发现新版本 <span id="update-version"></span></h2><button id="update-close" type="button" aria-label="关闭更新提示"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="update-intro">新版本已发布，更新后可使用以下改进：</p><ul id="update-notes"></ul><p id="update-warning" hidden>更新会重新载入页面。请先保存当前图片，录屏和编辑内容不会保留。</p><p id="update-status" role="status"></p><button id="update-now" type="button" class="button">更新并重新载入</button><button id="update-later" type="button" class="button quiet">暂不更新</button></dialog><script src="./fixed-bars.js?v=2.0.2"></script><script src="./core.js?v=2.0.2"></script><script src="./crop.js?v=2.0.2"></script><script src="./generation.js?v=2.0.2"></script><script src="./extras.js?v=2.0.2"></script><script src="./flow.js?v=2.0.2"></script><script src="./editor.js?v=2.0.2"></script><script src="./updates.js?v=2.0.2"></script>
+<script src="./studio.js?v=2.0.2"></script>
 <script>
 const $=id=>document.getElementById(id), file=$('file'), go=$('go'), status=$('status'), progress=$('progress');let outputURL, outputFile;
 const watermarkEditor=ScrollshotExtras.bindWatermark(blob=>{const extension=blob.type==='image/jpeg'?'jpg':'png';outputFile=new File([blob],`长截图.${extension}`,{type:blob.type});if(outputURL)URL.revokeObjectURL(outputURL);outputURL=URL.createObjectURL(blob);$('result').src=outputURL});
