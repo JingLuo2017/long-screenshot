@@ -5,6 +5,15 @@ function mount(options){
  const clearDialog=get('clear-dialog');
  const originalGenerate=go.onclick,recommended=['12','12','45','jpeg'].join('|'),key=()=>{const t=options.trim?.()||{};const trimPart=t.duration?`${Number(t.startTime||0).toFixed(2)}|${Number(t.endTime||t.duration).toFixed(2)}`:'full';return ['top','bottom','seam','format'].map(id=>get(id).value).join('|')+'|'+trimPart};
  let step=1,resultKey=null,resultFile=null,resultStatus=null,resultReturnStep=2,running=false,probe=null,validatedFile=null;
+ let bars=null;
+ function applyBars(){
+  for(const id of ['top','bottom']){
+   get(id).value=String(bars?.[id]??12);
+   get(id).dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  refresh();
+ }
+ get('use-auto')?.addEventListener('click',applyBars);
  const busy=()=>running||file.disabled;
  const ready=()=>!!validatedFile&&validatedFile===file.files[0];
  const cached=()=>ready()&&options.hasResult()&&resultFile===file.files[0]&&resultKey===key();
@@ -17,9 +26,11 @@ function mount(options){
   get('adjust-format').textContent='格式 · '+fmtLabel;
   if(get('format-quick')){get('format-quick').value=fmtVal;get('format-quick').disabled=locked||!usable;}
   get('format').disabled=locked||!usable;
-  quick.textContent=reuse?'继续查看结果':defaults?'使用推荐设置生成':'使用当前设置生成';
+  const suggested=!!bars&&['top','bottom'].every(id=>get(id).value===String(bars[id]??12));
+  quick.textContent=reuse?'继续查看结果':suggested&&isFull?'按识别范围生成':defaults?'使用推荐设置生成':'使用当前设置生成';
   const s=get('quick-settings-summary');
-  if(s){s.hidden=!usable;s.textContent=defaults?'默认排除顶部和底部各 12%':('顶部排除 '+get('top').value+'% · 底部排除 '+get('bottom').value+'%'+(isFull?'':' · 已截取片段'));}
+  if(s){s.hidden=!usable;const label=(id,name)=>name+(suggested?(bars[id]==null?'默认':'自动'):'排除')+' '+get(id).value+'%';
+   s.textContent=(!bars&&defaults?'未确认固定区域 · 上下默认各 12%':label('top','顶部')+' · '+label('bottom','底部'))+(isFull?'':' · 已截取片段');}
   const s2Fmt=get('s2-tab-format');
   if(s2Fmt)s2Fmt.textContent='格式 · '+fmtLabel;
   document.querySelectorAll('[data-back]').forEach(b=>b.disabled=locked||step===1);
@@ -45,8 +56,14 @@ function mount(options){
   try{
    const info=await options.inspect(selected,controller.signal,()=>{
     if(probe===controller&&file.files[0]===selected)recordingStatus.textContent='正在自动恢复录屏读取…';
-   },options.preview);
+   },video=>{
+    options.preview?.(video);
+    if(probe===controller)recordingStatus.textContent='正在识别上下固定区域…';
+   });
    if(probe!==controller||file.files[0]!==selected)return;
+   bars=info.bars||null;
+   if(get('use-auto'))get('use-auto').hidden=!bars;
+   if('bars' in info)applyBars();
    validatedFile=selected;recordingStatus.dataset.kind='ready';
    const seconds=info.duration<1?info.duration.toFixed(2):info.duration.toFixed(1);
    recordingStatus.textContent=`录屏已就绪 · ${seconds} 秒`;

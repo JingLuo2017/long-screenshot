@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const VERSION='2.0.0';
+const VERSION='2.0.1';
 function compareVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d)}return 0}
 function cacheName(scope,version=VERSION){return 'scrollshot-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version}
 function mount(options={}){
@@ -24,7 +24,7 @@ async function offlineStatus(){
   offline.textContent=ready?'可离线使用':'缓存就绪后可离线使用';
  }catch(_){offline.textContent='缓存未就绪'}
 }
-async function adoptCurrent(){if(registration?.waiting&&await workerVersion(registration.waiting)===VERSION)registration.waiting.postMessage({type:'ACTIVATE_VERSION',version:VERSION})}
+async function adoptCurrent(){const worker=registration?.waiting;if(worker&&await workerVersion(worker)===VERSION&&registration.waiting===worker)worker.postMessage({type:'ACTIVATE_VERSION',version:VERSION})}
 function watch(worker){if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'){adoptCurrent();offlineStatus();check()}})}
 function waitForWaiting(){return new Promise((resolve,reject)=>{if(registration.waiting){resolve(registration.waiting);return}let target=registration.installing;const timer=setTimeout(()=>finish(null,Error('更新尚未准备好，请稍后重试。')),20000);function finish(worker,error){clearTimeout(timer);registration.removeEventListener('updatefound',found);target?.removeEventListener('statechange',changed);error?reject(error):resolve(worker)}function changed(){if(target?.state==='installed'){finish(registration.waiting||target)}else if(target?.state==='redundant')finish(null,Error('更新下载失败，请联网后重试。'))}function found(){target=registration.installing;target?.addEventListener('statechange',changed);changed()}registration.addEventListener('updatefound',found);target?.addEventListener('statechange',changed);changed()})}
 now.addEventListener('click',async()=>{if(!release||busy()||updating)return;if(options.hasData?.()&&!confirm('更新会重新载入页面，当前录屏、编辑内容与未保存的图片将清除。请确认已保存需要的图片，是否继续更新？'))return;updating=true;refresh();status.textContent='正在下载并准备新版本，请保持联网…';try{if(!registration){if(!navigator.serviceWorker?.controller){location.reload();return}throw Error('当前浏览器暂时无法自动更新，请保存图片后关闭此页并重新打开。')}await registration.update();const worker=await waitForWaiting(),version=await workerVersion(worker);if(version!==release.version)throw Error('新版本文件尚未同步完成，请稍后重试。');waitingForReload=true;worker.postMessage({type:'ACTIVATE_VERSION',version});setTimeout(()=>{if(waitingForReload){waitingForReload=false;updating=false;refresh();status.textContent='更新未完成，请稍后重试。'}},12000)}catch(e){updating=false;refresh();status.textContent=e.message}});

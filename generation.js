@@ -102,6 +102,10 @@ async function inspect(source,signal,onRecover,preview){
    // A missing thumbnail must not block processing the recording.
    try { preview?.(media.video); } catch {}
    probeLog('ready',attempt,media.video,started);
+   if(root.FixedBars){
+    try{info.bars=await root.FixedBars.scan(media.video,signal,seek);}catch{info.bars=null;}
+    checkAbort(signal);
+   }
    return info;
   }catch(error){
    probeLog('failed',attempt,media.video,started,error);
